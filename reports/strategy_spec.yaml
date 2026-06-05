@@ -1,0 +1,40 @@
+name: Regime-Adaptive Crypto Strategy
+version: '1.0'
+universe: Any CMC-listed asset with daily OHLCV
+data_inputs:
+- ohlcv.close
+- fear_greed
+- funding
+- ema(20)
+- ema(50)
+- rsi(14)
+regimes:
+  BULL_TREND:
+    playbook: trend_following_long
+    entry: EMA20 > EMA50 and close > EMA20
+    exit: close < EMA20
+    position: +1 (long)
+    rationale: Momentum persists in established uptrends.
+  BEAR_TREND:
+    playbook: momentum_short_or_flat
+    entry: EMA20 < EMA50 and close < EMA20
+    exit: close > EMA20
+    position: -1 (short) / 0 if shorting disabled
+    rationale: Downtrends trend; avoid catching knives.
+  RANGE:
+    playbook: mean_reversion
+    entry: RSI14 < 30 -> long ; RSI14 > 70 -> short
+    exit: RSI14 crosses back through 50
+    position: +1 / -1 toward the mean
+    rationale: In low-drift markets, extremes revert.
+  HIGH_VOL:
+    playbook: capital_preservation
+    entry: none
+    exit: close any open risk
+    position: 0 (flat)
+    rationale: 'Survival first: do not add risk into stress/vol spikes.'
+risk:
+  max_position: 1.0
+  allow_short: true
+  fees_bps_per_side: 6
+  slippage_bps_per_side: 4
